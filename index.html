@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>링크 서랍</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#2448d8">
+<meta name="apple-mobile-web-app-title" content="Link Drawer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 조용한 작업 도구. 꾸밈 없이 빠르게 담고 찾는다
+   IDEA: 책상 서랍 속 색인 카드 — 링크 한 장 = 카드 한 장
+   PICTURE: 붙여넣기 칸과 로고가 줄지어 선 카드 목록 자체
+   COLOUR/TYPE: 흰 바탕·짙은 잉크, 코발트 하나, 형광펜 노랑은 키워드에만. IBM Plex Sans KR
+   LAYOUT: 한 칼럼(최대 760px). 위 담기 → 보기 탭 → 카드 → 하단 고정 작업 줄 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121419);--card:light-dark(#f6f7f9,#1b1e25);--ink:light-dark(#16181d,#eceef2);--mute:light-dark(#5d6370,#9aa1ad);--line:light-dark(#e3e6eb,#2a2e37);--acc:light-dark(#2448d8,#7d98ff);--accInk:light-dark(#fff,#0c1020);--hi:light-dark(#fff1a8,#4a4310)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo",sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.wrap{max-width:760px;margin:0 auto;padding:20px max(4vw,14px)}
+h1{font-size:32px;line-height:1.05;margin:4px 0 4px;letter-spacing:-.02em;font-weight:600}
+.sub{color:var(--mute);font-size:14px;margin:0 0 16px}
+.sub b{color:var(--ink)}
+.add{display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+textarea,input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;width:100%}
+textarea{resize:vertical}
+textarea:focus,input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 180px}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:600}
+.tabs{display:flex;gap:6px;margin:18px 0 10px;flex-wrap:wrap}
+.tabs button{min-height:40px;flex:none}
+.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.tabs button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{margin-bottom:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.chip{min-height:36px;padding:0 12px;border-radius:6px;font-size:14px;background:var(--hi);border-color:transparent}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
+.chip small{opacity:.7;margin-left:2px}
+h2{font-size:17px;margin:18px 0 6px;display:flex;align-items:center;gap:8px}
+h2 .n{color:var(--mute);font-weight:400;font-size:14px}
+.list{display:grid;gap:8px}
+.it{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.logo{position:relative;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:700;color:#fff;font-size:17px;overflow:hidden}
+.logo img{position:absolute;inset:6px;width:28px;height:28px;background:#fff;border-radius:6px}
+h2 .logo{width:28px;height:28px;font-size:13px;border-radius:7px}
+h2 .logo img{inset:3px;width:22px;height:22px}
+.t{font-weight:500;line-height:1.35;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.t:hover{text-decoration:underline}
+.meta{color:var(--mute);font-size:13px;margin-top:2px}
+.sum{margin:6px 0 0;font-size:15px}
+.tg{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.tg span{font-size:13px;background:var(--hi);border-radius:4px;padding:2px 8px}
+.ed{min-height:40px;padding:0 10px;border:0;background:none;color:var(--mute);font-size:14px}
+.empty{color:var(--mute);text-align:center;padding:36px 12px;border:1px dashed var(--line);border-radius:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;overflow-x:auto;z-index:5}
+.bar button{flex:none}
+@media(max-width:600px){.bar{display:grid;grid-template-columns:1.6fr 1fr 1fr;overflow:visible}.bar button{padding:0 8px;font-size:14px;white-space:nowrap}}
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+.dl{padding:20px;display:grid;gap:12px}
+.dl h3{margin:0;font-size:20px}
+.dl p{margin:0;color:var(--mute);font-size:14px}
+.dl textarea{min-height:180px;font-size:14px}
+ol.steps{margin:0;padding-left:20px;font-size:15px}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9;font-size:15px;max-width:92vw}
+.toast.on{display:flex}
+.toast button{min-height:34px;background:none;color:var(--bg);border-color:var(--bg)}
+.mode{font-size:13px;color:var(--mute)}
+.warn{display:none;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin:0 0 12px;padding:12px;border-radius:12px;font-size:15px;border:1px solid var(--line);background:var(--card)}
+.warn.on{display:flex}.warn.bad{border-color:light-dark(#d4483b,#ff8a7d);color:light-dark(#a3271b,#ffb3aa)}
+.warn button{min-height:40px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{min-height:40px;padding:0 12px;font-size:14px}
+.meta .d{margin-left:12px}
+.act{margin-top:8px;padding:12px;border-radius:10px;background:var(--card)}
+.act>span{font-size:13px;color:var(--mute)}.act p{margin:2px 0 8px;font-size:15px}
+.act button{min-height:40px;font-size:14px;padding:0 12px}
+.act button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.act.done p{color:var(--mute);text-decoration:line-through}
+.tabs small{color:inherit;opacity:.7;margin-left:4px}
+.dl h4{margin:8px 0 0;font-size:16px;font-weight:600}
+.tl{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;align-items:center}.tl small{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){.toast.on{animation:up .16s ease-out}@keyframes up{from{opacity:0;transform:translate(-50%,4px)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h1 data-t="app">링크 서랍</h1><button type="button" class="ed" id="lang">English</button></div>
+  <p class="sub"><b id="cnt">0</b><span class="mode" id="mode" style="margin-left:12px">불러오는 중</span></p>
+  <div class="warn bad" id="wSync" role="alert"><span id="wN"></span><button type="button" id="wRetry" data-t="retry">다시 저장</button></div>
+  <div class="warn" id="wBk"><span id="wBkT"></span><button type="button" id="wBkGo" data-t="backupNow">지금 백업</button></div>
+
+  <form class="add" id="addF">
+    <textarea id="inUrl" rows="2" data-tp="phUrl"></textarea>
+    <div class="row">
+      <input id="inTag" data-tp="phTag">
+      <button class="pri" type="submit" data-t="save">나중에 보기</button>
+    </div>
+  </form>
+
+  <div class="tabs" role="group" data-ta="views">
+    <button data-v="all" aria-pressed="true" data-t="tabAll">전체</button>
+    <button data-v="todo" aria-pressed="false"><span data-t="tabTodo">맡길 일</span><small id="todoN"></small></button>
+    <button data-v="site" aria-pressed="false" data-t="tabSite">사이트별</button>
+    <button data-v="kw" aria-pressed="false" data-t="tabKw">키워드별</button>
+  </div>
+  <input class="search" id="q" type="search" data-tp="search">
+  <div id="chips" class="chips"></div>
+  <div id="out"></div>
+</div>
+
+<nav class="bar" data-ta="actions">
+  <button class="pri" id="bAI" data-t="glance">한눈에 보기</button>
+  <button id="bNotion">Notion</button>
+  <button id="bBackup" data-t="backup">백업</button>
+</nav>
+
+<dialog id="dlg"><div class="dl" id="dlBody"></div></dialog>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" data-t="undo" hidden>되돌리기</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---- 언어: 폰 언어를 따르고, 버튼으로 바꿀 수 있음
+const I18N={
+ko:{app:'링크 서랍',count:n=>`링크 ${n}개`,loading:'불러오는 중',
+ mode:(sync,tm)=>(sync?'Claude 계정에 ':'이 기기에만 ')+(tm?`${tm} 저장됨`:'저장돼요'),modeFail:'Claude 계정에 연결하지 못해 이 기기에만 저장하고 있어요',
+ syncWarn:n=>`저장하지 못한 변경 ${n}개가 있어요. 이 기기에는 남아 있어요`,retry:'다시 저장',retryFail:'아직 저장하지 못했어요. 잠시 후 다시 눌러주세요',retryOk:'모두 저장했어요',quota:'저장 공간이 가득 찼어요. 안 쓰는 링크를 지워주세요',
+ backupNow:'지금 백업',bkSince:d=>`마지막 백업 후 ${d}일 지났어요`,bkNever:d=>`아직 백업하지 않았어요. 첫 링크를 담은 지 ${d}일째예요`,
+ phUrl:'링크를 붙여넣으세요',phTag:'키워드 (쉼표로 구분)',save:'나중에 보기',
+ views:'보기',tabAll:'전체',tabTodo:'맡길 일',tabSite:'사이트별',tabKw:'키워드별',search:'검색',actions:'작업',glance:'한눈에 보기',backup:'백업',undo:'되돌리기',
+ nextStep:'해볼 일',delegate:'일 맡기기',done:'끝냄',doneOn:d=>`${d} 끝냄`,edit:'편집',clearSel:'선택 해제',manageKw:'키워드 정리',
+ emptyAll:'아직 담긴 링크가 없어요.<br>위 칸에 링크를 붙여넣고 <b>나중에 보기</b>를 누르세요',emptyFilter:'조건에 맞는 링크가 없어요',
+ todoHint:'오래 담아 둔 것부터 보여줘요',todoAllDone:'맡길 일을 모두 끝냈어요',todoNone:'아직 맡길 일이 없어요.<br><b>한눈에 보기</b>를 하면 링크마다 해볼 일이 하나씩 생겨요',noKw:'키워드 없음',
+ noLink:'https://로 시작하는 링크를 찾지 못했어요',added:(n,d)=>`${n}개 담았어요${d?`. ${d}개는 이미 있어요`:''}`,already:'이미 담긴 링크예요',
+ close:'닫기',copied:'복사했어요',copyBlocked:'자동 복사가 막혔어요. 선택된 글을 길게 눌러 복사하세요',
+ editTitle:'링크 편집',fTitle:'제목',fUrl:'링크',fKw:'키워드 (쉼표로 구분)',fSum:'한 줄 요약',fAct:'해볼 일',saveBtn:'저장',del:'삭제',deleted:'삭제했어요',
+ pickAI:'쓸 AI',openAI:n=>`${n} 열기`,
+ glanceNoItems:'먼저 링크를 담아주세요. 받은 답을 붙여넣는 것은 지금도 돼요',glanceNeed:n=>`아직 정리하지 않은 링크 ${n}개를 보내요`,glanceAll:n=>`모두 정리돼 있어요. 다시 정리하려면 최근 ${n}개를 보내요`,max30:'한 번에 최대 30개예요',
+ step1:'1. 요청문 복사',copyReq:'요청문 복사',step2:'2. AI 답 붙여넣기',step2Hint:'AI가 준 답을 통째로 붙여넣으세요. 링크마다 제목, 키워드, 한 줄 요약, 해볼 일이 채워져요',
+ phAnswer:'https://... | 제목 | 키워드 | 한 줄 요약 | 해볼 일',apply:'반영하기',noLines:'반영할 줄을 찾지 못했어요',
+ applied:(n,a,t)=>`${n}개를 정리했어요${a?`. 새 링크 ${a}개도 담았어요`:''}${t?`. 맡길 일 ${t}개`:''}`,
+ delegateHint:'지시문을 복사해 쓰는 AI나 에이전트(Claude Code 등)에 붙여넣으세요. 끝나면 카드에서 <b>끝냄</b>을 눌러주세요',copyInst:'지시문 복사',markedDone:'끝냄으로 표시했어요',unmarked:'끝냄 표시를 풀었어요',
+ nothingExport:'내보낼 링크가 없어요',cols:['제목','링크','사이트','키워드','한 줄 요약','해볼 일','끝낸 날','추가일'],notionTitle:'Notion용 내보내기',
+ notionHint:n=>`지금 보이는 ${n}개를 표로 만들었어요. 복사 후 Notion 페이지에 붙여넣으세요. 표가 깨지면 다른 형식으로 다시 복사해 보세요`,copyMd:'표 복사 (마크다운)',copyTsv:'표 복사 (탭 구분)',
+ bkHint1:'내보내기: 아래 글을 복사해 메모나 Notion에 보관하세요',bkHint2:'불러오기: 백업 글을 붙여넣거나 파일을 고르세요. 브라우저 북마크(.html), Pocket, Raindrop 내보내기(.csv)도 돼요. 이미 있는 링크는 건너뛰어요',
+ copyBackup:'백업 복사',importPasted:'붙여넣은 글 불러오기',importFile:'파일에서 불러오기',badFormat:'읽을 수 있는 형식이 아니에요',
+ imported:(n,s)=>`${n}개 가져왔어요${s?`. ${s}개는 이미 있어요`:''}`,pasteFirst:'백업 글을 붙여넣은 뒤 다시 누르세요',
+ noTags:'아직 키워드가 없어요',kwHint:'이름을 고치면 모든 링크에 반영돼요. 다른 키워드와 같은 이름으로 바꾸면 하나로 합쳐지고, 칸을 비우면 그 키워드만 빠져요',kwCount:n=>`${n}개`,applyBtn:'적용',
+ kwDone:(m,c)=>`키워드 ${m}개를 정리했어요. 링크 ${c}개가 바뀌었어요`,linkSuffix:' 링크',other:'English'},
+en:{app:'Link Drawer',count:n=>`${n} ${n===1?'link':'links'}`,loading:'Loading',
+ mode:(sync,tm)=>(sync?'Saved to your Claude account':'Saved on this device only')+(tm?` at ${tm}`:''),modeFail:"Couldn't reach your Claude account. Saving on this device only",
+ syncWarn:n=>`${n} ${n===1?'change':'changes'} not saved yet. They're still on this device`,retry:'Retry',retryFail:'Still not saved. Try again in a moment',retryOk:'All saved',quota:'Storage is full. Delete links you no longer need',
+ backupNow:'Back up now',bkSince:d=>`${d} days since your last backup`,bkNever:d=>`No backup yet. Your first link was saved ${d} days ago`,
+ phUrl:'Paste links',phTag:'Keywords (optional)',save:'Save',
+ views:'Views',tabAll:'All',tabTodo:'To delegate',tabSite:'By site',tabKw:'By keyword',search:'Search',actions:'Actions',glance:'Glance',backup:'Backup',undo:'Undo',
+ nextStep:'Next step',delegate:'Delegate',done:'Done',doneOn:d=>`Done ${d}`,edit:'Edit',clearSel:'Clear',manageKw:'Edit keywords',
+ emptyAll:'No links yet.<br>Paste a link above and tap <b>Save</b>',emptyFilter:'Nothing matches',
+ todoHint:'Oldest first',todoAllDone:'Everything is done',todoNone:'Nothing to delegate yet.<br>Use <b>Glance</b> and each link gets one next step',noKw:'No keyword',
+ noLink:'No link starting with https:// found',added:(n,d)=>`Saved ${n}${d?`. ${d} already saved`:''}`,already:'Already saved',
+ close:'Close',copied:'Copied',copyBlocked:'Copy was blocked. Long-press the selected text to copy it',
+ editTitle:'Edit link',fTitle:'Title',fUrl:'Link',fKw:'Keywords, separated by commas',fSum:'One-line summary',fAct:'Next step',saveBtn:'Save',del:'Delete',deleted:'Deleted',
+ pickAI:'AI to use',openAI:n=>`Open ${n}`,
+ glanceNoItems:'Save some links first. You can still paste an answer below',glanceNeed:n=>`Sends ${n} ${n===1?'link':'links'} not summarized yet`,glanceAll:n=>`Everything is summarized. This resends the latest ${n}`,max30:'Up to 30 at a time',
+ step1:'1. Copy the request',copyReq:'Copy request',step2:'2. Paste the answer',step2Hint:'Paste the whole answer. Each link gets a title, keywords, a summary and a next step',
+ phAnswer:'https://... | title | keywords | summary | next step',apply:'Apply',noLines:'No usable lines found',
+ applied:(n,a,t)=>`Updated ${n}${a?`, including ${a} new`:''}${t?`. ${t} to delegate`:''}`,
+ delegateHint:'Copy the instructions into your AI or agent, such as Claude Code. When it is finished, tap <b>Done</b> on the card',copyInst:'Copy instructions',markedDone:'Marked as done',unmarked:'Unmarked',
+ nothingExport:'Nothing to export',cols:['Title','Link','Site','Keywords','Summary','Next step','Done on','Added'],notionTitle:'Export for Notion',
+ notionHint:n=>`The ${n} ${n===1?'link':'links'} on screen as a table. Paste it into a Notion page. If the table breaks, copy the other format`,copyMd:'Copy table (Markdown)',copyTsv:'Copy table (tab-separated)',
+ bkHint1:'Export: copy the text below and keep it in Notes or Notion',bkHint2:'Import: paste a backup or pick a file. Browser bookmarks (.html) and Pocket or Raindrop exports (.csv) work too. Links you already have are skipped',
+ copyBackup:'Copy backup',importPasted:'Import pasted text',importFile:'Import a file',badFormat:'Unsupported format',
+ imported:(n,s)=>`Imported ${n}${s?`. ${s} already saved`:''}`,pasteFirst:'Paste a backup first, then tap again',
+ noTags:'No keywords yet',kwHint:'Renaming updates every link. Rename to an existing keyword to merge them. Clear the box to remove that keyword',kwCount:n=>String(n),applyBtn:'Apply',
+ kwDone:(m,c)=>`Updated ${m} ${m===1?'keyword':'keywords'} on ${c} ${c===1?'link':'links'}`,linkSuffix:' link',other:'한국어'}};
+let LANG=(()=>{try{const s=localStorage.getItem('linkdrawer.lang');if(s==='ko'||s==='en')return s}catch{}return /^ko/i.test(navigator.language||'')?'ko':'en'})();
+const t=(k,...a)=>{const v=I18N[LANG][k];return typeof v==='function'?v(...a):v};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function applyLang(){document.documentElement.lang=LANG;document.title=t('app');
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ document.querySelectorAll('[data-tp]').forEach(e=>{e.placeholder=t(e.dataset.tp);e.setAttribute('aria-label',t(e.dataset.tp))});
+ document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ta)));
+ $('#lang').textContent=t('other')}
+$('#lang').onclick=()=>{LANG=LANG==='ko'?'en':'ko';try{localStorage.setItem('linkdrawer.lang',LANG)}catch{};applyLang();render();status()};
+
+const LS='linkdrawer.v1', LSY='linkdrawer.synced';
+let items=[], view='all', pick=new Set(), col=null, undo=null;
+
+const SITES=[
+ [/(^|\.)youtube\.com$|^youtu\.be$/,'YouTube','#ff0033','▶'],
+ [/(^|\.)instagram\.com$/,'Instagram','#d62976','IG'],
+ [/^blog\.naver\.com$|^m\.blog\.naver\.com$/,'네이버 블로그|Naver Blog','#03c75a','N'],
+ [/(^|\.)naver\.(com|me)$/,'네이버|Naver','#03c75a','N'],
+ [/(^|\.)github\.com$/,'GitHub','#24292f','GH'],
+ [/(^|\.)notion\.(so|site)$/,'Notion','#191919','N'],
+ [/(^|\.)(x|twitter)\.com$/,'X','#000000','X'],
+ [/(^|\.)threads\.(net|com)$/,'Threads','#000000','@'],
+ [/(^|\.)brunch\.co\.kr$/,'브런치|Brunch','#00c3bd','B'],
+ [/(^|\.)medium\.com$/,'Medium','#000000','M'],
+ [/(^|\.)tistory\.com$/,'티스토리|Tistory','#eb531f','T'],
+ [/(^|\.)velog\.io$/,'velog','#12b886','v'],
+ [/(^|\.)facebook\.com$/,'Facebook','#1877f2','f'],
+ [/(^|\.)linkedin\.com$/,'LinkedIn','#0a66c2','in'],
+ [/(^|\.)reddit\.com$/,'Reddit','#ff4500','r'],
+ [/(^|\.)kakao\.com$/,'카카오|Kakao','#3c1e1e','K'],
+ [/(^|\.)coupang\.com$/,'쿠팡|Coupang','#c73a1d','C'],
+ [/(^|\.)claude\.ai$/,'Claude','#c96442','C'],
+];
+const host=u=>{try{return new URL(u).hostname.replace(/^www\.|^m\./,'')}catch{return ''}};
+const base=h=>{const p=h.split('.');return p.length>2&&/^(co|or|go|ac|ne|com)$/.test(p[p.length-2])?p.slice(-3).join('.'):p.slice(-2).join('.')};
+function site(u){const h=host(u);for(const [re,nn,c,l] of SITES)if(re.test(h)){const n=nn.split('|')[LANG==='ko'?0:1]||nn;return {key:n,name:n,color:c,letter:l,h}}
+ const b=base(h);let x=0;for(const ch of b)x=(x*31+ch.charCodeAt(0))%360;
+ return {key:b,name:b,color:`hsl(${x} 55% 42%)`,letter:(b[0]||'?').toUpperCase(),h};}
+function logo(u){const s=site(u);return `<span class="logo" style="background:${s.color}">${esc(s.letter)}${s.h?`<img alt="" loading="lazy" src="https://${esc(s.h)}/favicon.ico">`:''}</span>`}
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
+
+function norm(u){try{const x=new URL(u.trim());[...x.searchParams.keys()].forEach(k=>{if(/^(utm_|fbclid|gclid|si$)/.test(k))x.searchParams.delete(k)});x.hash='';let s=x.toString();return s.endsWith('/')&&x.pathname!=='/'?s.slice(0,-1):s}catch{return ''}}
+function guessTitle(u){const s=site(u);try{const p=decodeURIComponent(new URL(u).pathname).split('/').filter(Boolean).pop()||'';const tt=p.replace(/[-_]+/g,' ').replace(/\.\w+$/,'').trim();return tt&&tt.length<60&&!/^\d+$/.test(tt)?tt:s.name+t('linkSuffix')}catch{return s.name}}
+const key=u=>u.replace(/^https?:\/\/(www\.|m\.)?/,'').toLowerCase();
+const tagsOf=s=>[...new Set(String(s||'').split(/[,#\n]/).map(t=>t.trim()).filter(Boolean))];
+const newId=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const mday=ms=>{const d=new Date(ms),o=d.getFullYear()!==new Date().getFullYear();return LANG==='ko'?`${o?d.getFullYear()+'년 ':''}${d.getMonth()+1}월 ${d.getDate()}일`:`${MON[d.getMonth()]} ${d.getDate()}${o?', '+d.getFullYear():''}`};
+const day=ms=>{const d=new Date(ms);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const safe=o=>({id:String(o.id||newId()).replace(/[^\w\-.~:@+]/g,''),url:String(o.url||''),title:String(o.title||''),tags:Array.isArray(o.tags)?o.tags.map(String):[],summary:String(o.summary||''),action:String(o.action||''),doneAt:Number(o.doneAt)||0,added:Number(o.added)||Date.now()});
+
+// ---- 저장: Claude 계정 동기화(가능할 때) + 이 기기 저장(항상)
+function loadLocal(){try{return (JSON.parse(localStorage.getItem(LS)||'[]')||[]).map(safe)}catch{return []}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(items))}catch{}}
+const failed=new Map();let lastSave=0,syncing=false;
+const hm=ms=>{const d=new Date(ms);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+function status(){$('#mode').textContent=t('mode',syncing,lastSave?hm(lastSave):'');
+ $('#wN').textContent=t('syncWarn',failed.size);$('#wSync').classList.toggle('on',failed.size>0);nudge()}
+function setMode(t){$('#mode').textContent=t}
+async function push(id,it){if(!col)return;try{it?await col.doc(id).set({...it}):await col.doc(id).delete();failed.delete(id);lastSave=Date.now()}
+ catch(e){failed.set(id,it||null);if(e?.code==='quota_exceeded')toast(t('quota'))}status()}
+function local(){saveLocal();if(!col)lastSave=Date.now();render();status()}
+async function write(it){const i=items.findIndex(x=>x.id===it.id);i<0?items.unshift(it):items[i]=it;local();await push(it.id,it)}
+async function remove(id){items=items.filter(x=>x.id!==id);local();await push(id,null)}
+async function writeMany(list){for(const it of list){const i=items.findIndex(x=>x.id===it.id);i<0?items.unshift(it):items[i]=it}local();for(const it of list)await push(it.id,it)}
+$('#wRetry').onclick=async()=>{for(const [id,it] of [...failed])await push(id,it);toast(failed.size?t('retryFail'):t('retryOk'))};
+// 백업 알림: 7일 넘게 백업하지 않았으면 띄움
+const LBK='linkdrawer.lastBackup';
+const getBk=()=>{try{return Number(localStorage.getItem(LBK))||0}catch{return 0}};
+function markBackup(){try{localStorage.setItem(LBK,String(Date.now()))}catch{};nudge()}
+function nudge(){if(!items.length){$('#wBk').classList.remove('on');return}
+ const since=getBk()||Math.min(...items.map(x=>x.added));const d=Math.floor((Date.now()-since)/864e5);
+ const on=d>=7;$('#wBk').classList.toggle('on',on);if(on)$('#wBkT').textContent=getBk()?t('bkSince',d):t('bkNever',d)}
+
+applyLang();items=loadLocal();render();status();
+(async()=>{try{
+ if(!window.claude||!window.claude.use)return;
+ const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+ if(!db||!user)return; const uid=await user.id(); if(!uid)return;
+ col=db.collection('data/users/'+uid);
+ const tm=setTimeout(()=>setMode(t('modeFail')),10000);
+ let first=true;
+ col.onSnapshot(async snap=>{
+  if(snap.metadata.fromCache&&first)return;
+  clearTimeout(tm);
+  const remote=snap.docs.map(d=>safe({...d.data(),id:d.id}));
+  if(first){first=false;let synced=false;try{synced=localStorage.getItem(LSY)==='1'}catch{}
+   if(!synced){const have=new Set(remote.map(r=>key(r.url)));const up=items.filter(x=>!have.has(key(x.url)));
+    for(const it of up){try{await col.doc(it.id).set({...it})}catch{}}remote.push(...up);
+    try{localStorage.setItem(LSY,'1')}catch{}}}
+  items=remote.sort((a,b)=>b.added-a.added);saveLocal();syncing=true;if(!snap.metadata.hasPendingWrites&&!lastSave)lastSave=Date.now();render();status();
+ },()=>{clearTimeout(tm);col=null;syncing=false;status()});
+}catch{}})();
+
+// ---- 화면
+function match(it,q){if(!q)return true;q=q.toLowerCase();return [it.title,it.summary,it.url,it.tags.join(' '),site(it.url).name].join(' ').toLowerCase().includes(q)}
+function card(it){const s=site(it.url);const href=/^https?:\/\//.test(it.url)?esc(it.url):'#';
+ return `<article class="it">${logo(it.url)}<div><a class="t" href="${href}" target="_blank" rel="noopener">${esc(it.title||guessTitle(it.url))}</a>
+ <div class="meta">${esc(s.name)}<span class="d">${mday(it.added)}</span></div>${it.summary?`<p class="sum">${esc(it.summary)}</p>`:''}
+ ${it.tags.length?`<div class="tg">${it.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
+ ${it.action?`<div class="act${it.doneAt?' done':''}"><span>${t('nextStep')}</span><p>${esc(it.action)}</p><div class="row"><button type="button" data-do="${esc(it.id)}">${t('delegate')}</button><button type="button" data-done="${esc(it.id)}" aria-pressed="${!!it.doneAt}">${it.doneAt?t('doneOn',mday(it.doneAt)):t('done')}</button></div></div>`:''}</div>
+ <button class="ed" data-ed="${esc(it.id)}" aria-label="${t('edit')}">${t('edit')}</button></article>`}
+function group(title,list,lg){return `<h2>${lg||''}${esc(title)} <span class="n">${list.length}</span></h2><div class="list">${list.map(card).join('')}</div>`}
+function allTags(){const m=new Map();items.forEach(it=>it.tags.forEach(t=>m.set(t,(m.get(t)||0)+1)));return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
+function render(){
+ $('#cnt').textContent=t('count',items.length);
+ const todo=items.filter(x=>x.action&&!x.doneAt);$('#todoN').textContent=todo.length?String(todo.length):'';
+ const q=$('#q').value.trim();let list=items.filter(it=>match(it,q));
+ const tags=allTags();
+ $('#chips').innerHTML=view==='kw'&&tags.length?tags.map(([t,n])=>`<button class="chip" data-tag="${esc(t)}" aria-pressed="${pick.has(t)}">${esc(t)}<small>${n}</small></button>`).join('')+(pick.size?`<button class="chip" data-clear="1">${t('clearSel')}</button>`:'')+`<button class="chip" data-manage="1" style="background:none;border-color:var(--line)">${t('manageKw')}</button>`:'';
+ if(pick.size&&view==='kw')list=list.filter(it=>[...pick].every(t=>it.tags.includes(t)));
+ let h='';
+ if(!items.length)h=`<div class="empty">${t('emptyAll')}</div>`;
+ else if(!list.length)h=`<div class="empty">${t('emptyFilter')}</div>`;
+ else if(view==='todo'){const l=list.filter(x=>x.action&&!x.doneAt).sort((a,b)=>a.added-b.added);
+  h=l.length?`<p class="sub">${t('todoHint')}</p><div class="list">${l.map(card).join('')}</div>`:`<div class="empty">${items.some(x=>x.action)?t('todoAllDone'):t('todoNone')}</div>`}
+ else if(view==='all')h=`<div class="list">${list.map(card).join('')}</div>`;
+ else if(view==='site'){const g=new Map();list.forEach(it=>{const k=site(it.url).key;(g.get(k)||g.set(k,[]).get(k)).push(it)});
+  h=[...g].sort((a,b)=>b[1].length-a[1].length).map(([k,l])=>group(k,l,logo(l[0].url))).join('')}
+ else{const g=new Map();list.forEach(it=>(it.tags.length?it.tags:[t('noKw')]).forEach(t=>{if(pick.size&&!pick.has(t))return;(g.get(t)||g.set(t,[]).get(t)).push(it)}));
+  h=[...g].sort((a,b)=>(a[0]===t('noKw'))-(b[0]===t('noKw'))||b[1].length-a[1].length).map(([t,l])=>group('# '+t,l)).join('')}
+ $('#out').innerHTML=h;
+}
+
+// ---- 담기
+$('#addF').addEventListener('submit',e=>{e.preventDefault();
+ const raw=$('#inUrl').value;const urls=[...new Set((raw.match(/https?:\/\/[^\s<>"']+/g)||[]).map(norm).filter(Boolean))];
+ if(!urls.length){toast(t('noLink'));return}
+ const tg=tagsOf($('#inTag').value);const have=new Set(items.map(x=>key(x.url)));const add=[];let dup=0;
+ urls.forEach(u=>{if(have.has(key(u))){dup++;return}have.add(key(u));add.push({id:newId(),url:u,title:guessTitle(u),tags:tg,summary:'',added:Date.now()})});
+ if(add.length)writeMany(add);
+ $('#inUrl').value='';toast(add.length?t('added',add.length,dup):t('already'))});
+$('#q').addEventListener('input',render);
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;
+ document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.manage){manageTags();return}if(b.dataset.clear)pick.clear();else{const t=b.dataset.tag;pick.has(t)?pick.delete(t):pick.add(t)}render()});
+
+// ---- 대화상자
+const dlg=$('#dlg');
+function open(html,bind){$('#dlBody').innerHTML=html+`<div class="row"><button type="button" data-close>${t('close')}</button></div>`;bind&&bind($('#dlBody'));dlg.showModal()}
+dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-close]'))dlg.close()});
+async function copy(text,ta){try{await navigator.clipboard.writeText(text);toast(t('copied'));return true}catch{if(ta){ta.focus();ta.select()}toast(t('copyBlocked'));return false}}
+
+$('#out').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!b)return;const it=items.find(x=>x.id===b.dataset.ed);if(!it)return;
+ open(`<h3>${t('editTitle')}</h3>${logo(it.url)}
+ <label>${t('fTitle')}<input id="eT" value="${esc(it.title)}"></label>
+ <label>${t('fUrl')}<input id="eU" value="${esc(it.url)}"></label>
+ <label>${t('fKw')}<input id="eG" value="${esc(it.tags.join(', '))}"></label>
+ <label>${t('fSum')}<textarea id="eS" rows="2" style="min-height:0">${esc(it.summary)}</textarea></label>
+ <label>${t('fAct')}<textarea id="eA" rows="2" style="min-height:0">${esc(it.action)}</textarea></label>
+ <div class="row"><button class="pri" type="button" id="eSave">${t('saveBtn')}</button><button type="button" id="eDel">${t('del')}</button></div>`,el=>{
+  el.querySelector('#eSave').onclick=()=>{const u=norm(el.querySelector('#eU').value)||it.url;
+   write({...it,url:u,title:el.querySelector('#eT').value.trim(),tags:tagsOf(el.querySelector('#eG').value),summary:el.querySelector('#eS').value.trim(),action:el.querySelector('#eA').value.trim()});dlg.close()};
+  el.querySelector('#eDel').onclick=()=>{remove(it.id);dlg.close();undo=()=>write(it);toast(t('deleted'),true)};
+ })});
+
+// AI로 정리: 요청문을 복사해 각자 쓰는 AI에 붙여넣고, 받은 답을 다시 붙여넣는다 (앱은 API를 부르지 않음)
+const AIS=[['Claude','https://claude.ai/new'],['ChatGPT','https://chatgpt.com/'],['Gemini','https://gemini.google.com/app'],['Perplexity','https://www.perplexity.ai/']];
+const getAI=()=>{try{const n=localStorage.getItem('linkdrawer.ai');return AIS.find(a=>a[0]===n)||AIS[0]}catch{return AIS[0]}};
+function aiPicker(el){const sync=()=>{const a=getAI();el.querySelectorAll('[data-ai]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ai===a[0]));el.querySelectorAll('.openAI').forEach(x=>{x.href=a[1];x.textContent=t('openAI',a[0])})};
+ el.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('linkdrawer.ai',b.dataset.ai)}catch{};sync()});sync()}
+const pickerHtml=()=>`<div class="seg" role="group" aria-label="${t('pickAI')}">${AIS.map(a=>`<button type="button" data-ai="${a[0]}">${a[0]}</button>`).join('')}</div>`;
+function prompt(list){const used=allTags().slice(0,40).map(x=>x[0]);
+ if(LANG==='en')return `Open and read each link below, and answer with exactly one line per link.
+Format: URL | title | keyword1, keyword2, keyword3 | one-line summary | next step
+- Keywords: 2 to 4 short nouns that group the topic${used.length?`. Reuse these existing keywords when the meaning matches: ${used.join(', ')}`:''}
+- One-line summary: the single main point the author wants to make, as one plain sentence of about 15 words
+- Next step: one small, concrete thing I could start within 30 minutes today, starting with a verb. If the link offers nothing to do, write "none"
+- Avoid stock phrases such as "In conclusion", "It's worth noting", "delve", "game-changer", "This highlights", "not just X but Y", and avoid metaphors, exclamations, emoji, em dashes and decorative symbols
+- Don't add facts or numbers that aren't in the source, and keep the author's level of certainty
+- If you can't read a link, write "unreadable" as the summary
+- Output only the lines, with no intro, table or explanation
+
+Links:
+${list.map(x=>x.url).join('\n')}`;
+ return `아래 링크들을 각각 열어 읽고, 링크 하나당 한 줄로만 답해줘.
+형식: URL | 제목 | 키워드1, 키워드2, 키워드3 | 한 줄 요약 | 해볼 일
+- 키워드: 주제로 묶을 수 있는 짧은 명사 2~4개${used.length?`. 아래 기존 키워드와 뜻이 같으면 그대로 써줘: ${used.join(', ')}`:''}
+- 한 줄 요약: 글쓴이가 가장 전하고 싶은 말 하나를 "~다"로 끝나는 평서문 한 문장으로, 40자 안팎
+- 해볼 일: 이 자료를 보고 오늘 30분 안에 시작할 수 있는 작고 구체적인 일 하나를 "~하기"로 끝나게. 할 일이 없는 자료면 "없음"
+- 쓰지 말 것: "결론적으로", "핵심은 ~이다", "~라는 점이다", "~할 때다", "단순한 X를 넘어", "시사하는 바가 크다", "주목할 만하다" 같은 상투어, "A가 아니라 B" 대구, 비유, 감탄, 이모지, 괄호 영어 병기, 가운뎃점 같은 장식 기호
+- 글에 없는 내용이나 숫자를 보태지 말고, 글이 단정하면 단정으로, 추측하면 추측으로 옮길 것
+- 내용을 읽지 못한 링크는 요약 자리에 "읽지 못함"
+- 머리말, 표, 설명 없이 줄만 출력
+
+링크:
+${list.map(x=>x.url).join('\n')}`}
+function applyAnswer(text){const byUrl=new Map(items.map(x=>[key(x.url),x]));const out=[];let n=0,added=0;
+ text.split('\n').forEach(line=>{if(!line.includes('|'))return;const f=line.split('|').map(s=>s.trim().replace(/^[-*\d.\s]+(?=https?:)/,''));
+  const ui=f.findIndex(s=>/^<?https?:\/\//.test(s));if(ui<0)return;const u=norm(f[ui].replace(/^<|>$/g,''));if(!u)return;
+  const [title,kw,sum,act]=[f[ui+1],f[ui+2],f[ui+3],f[ui+4]];const old=byUrl.get(key(u));
+  const it=old?{...old}:safe({id:newId(),url:u,added:Date.now()});if(!old){added++;byUrl.set(key(u),it)}
+  if(title)it.title=title; if(kw)it.tags=[...new Set([...it.tags,...tagsOf(kw)])];
+  if(sum&&!/읽지 ?못함|unreadable|can'?t read/i.test(sum))it.summary=sum;
+  if(act&&!/^(없음|none|n\/a)\.?$/i.test(act)&&act!==it.action){it.action=act;it.doneAt=0}
+  out.push(it);n++});
+ if(out.length)writeMany(out);return [n,added]}
+$('#bAI').onclick=()=>{
+ const need=items.filter(x=>!x.summary||!x.action);const list=(need.length?need:items).slice(0,30);
+ open(`<h3>${t('glance')}</h3><p>${!items.length?t('glanceNoItems'):need.length?t('glanceNeed',list.length):t('glanceAll',list.length)}. ${t('max30')}</p>
+ <h4>${t('step1')}</h4>${pickerHtml()}
+ ${items.length?`<textarea id="pT" readonly style="min-height:120px">${esc(prompt(list))}</textarea>
+ <div class="row"><button class="pri" type="button" id="pC">${t('copyReq')}</button><a class="btn openAI" href="#" target="_blank" rel="noopener"></a></div>`:''}
+ <h4>${t('step2')}</h4><p>${t('step2Hint')}</p>
+ <textarea id="aT" style="min-height:120px" placeholder="${t('phAnswer')}"></textarea>
+ <div class="row"><button class="pri" type="button" id="aGo">${t('apply')}</button></div>`,
+ el=>{aiPicker(el);const pc=el.querySelector('#pC');if(pc)pc.onclick=()=>copy(el.querySelector('#pT').value,el.querySelector('#pT'));
+  el.querySelector('#aGo').onclick=()=>{const [n,a]=applyAnswer(el.querySelector('#aT').value);if(!n){toast(t('noLines'));return}dlg.close();
+   const td=items.filter(x=>x.action&&!x.doneAt).length;toast(t('applied',n,a,td))}})};
+
+// 해볼 일: AI에게 시키기, 실행함 표시
+function doPrompt(it){if(LANG==='en')return `Using the material below, actually do this task with me.
+Next step: ${it.action}
+Source: ${it.title||guessTitle(it.url)}
+Link: ${it.url}${it.summary?`\nMain point: ${it.summary}`:''}
+
+1. First check the link. If you can't read it, say so
+2. Turn it into something I can use right away (a checklist, schedule, code or setup steps, whichever fits)
+3. Ask before doing anything that needs my personal information or is hard to undo`;
+ return `아래 자료를 보고 이 일을 나와 함께 실제로 해줘.
+해볼 일: ${it.action}
+자료: ${it.title||guessTitle(it.url)}
+링크: ${it.url}${it.summary?`\n핵심: ${it.summary}`:''}
+
+1. 먼저 링크 내용을 확인해줘. 읽지 못하면 그렇다고 말해줘
+2. 바로 쓸 수 있는 결과물로 만들어줘 (체크리스트, 일정, 코드, 설정 방법 중 맞는 것)
+3. 내 정보가 필요하거나 되돌리기 어려운 일은 하기 전에 물어봐줘`}
+$('#out').addEventListener('click',e=>{const d=e.target.closest('[data-do]'),k=e.target.closest('[data-done]');
+ if(k){const it=items.find(x=>x.id===k.dataset.done);if(!it)return;write({...it,doneAt:it.doneAt?0:Date.now()});toast(it.doneAt?t('unmarked'):t('markedDone'));return}
+ if(!d)return;const it=items.find(x=>x.id===d.dataset.do);if(!it)return;const p=doPrompt(it);
+ open(`<h3>${t('delegate')}</h3><p>${t('delegateHint')}</p>${pickerHtml()}
+ <textarea id="dT" readonly style="min-height:160px">${esc(p)}</textarea>
+ <div class="row"><button class="pri" type="button" id="dC">${t('copyInst')}</button><a class="btn openAI" href="#" target="_blank" rel="noopener"></a></div>`,
+ el=>{aiPicker(el);el.querySelector('#dC').onclick=()=>copy(p,el.querySelector('#dT'))})});
+
+// Notion용 내보내기
+$('#bNotion').onclick=()=>{const q=$('#q').value.trim();let list=items.filter(it=>match(it,q));if(view==='kw'&&pick.size)list=list.filter(it=>[...pick].every(t=>it.tags.includes(t)));
+ if(!list.length){toast(t('nothingExport'));return}
+ const cell=s=>String(s).replace(/[\t\n|]/g,' ');
+ const rows=list.map(x=>[x.title||guessTitle(x.url),x.url,site(x.url).name,x.tags.join(', '),x.summary,x.action,x.doneAt?day(x.doneAt):'',day(x.added)].map(cell));
+ const C=t('cols');const md=`| ${C.join(' | ')} |\n|${C.map(()=>'---').join('|')}|\n`+rows.map(r=>`| ${r.join(' | ')} |`).join('\n');
+ const tsv=[C.join('\t'),...rows.map(r=>r.join('\t'))].join('\n');
+ open(`<h3>${t('notionTitle')}</h3><p>${t('notionHint',list.length)}</p>
+ <textarea id="nT" readonly>${esc(md)}</textarea>
+ <div class="row"><button class="pri" type="button" id="nM">${t('copyMd')}</button><button type="button" id="nS">${t('copyTsv')}</button></div>`,
+ el=>{const ta=el.querySelector('#nT');el.querySelector('#nM').onclick=async()=>{ta.value=md;if(await copy(md,ta)&&list.length===items.length)markBackup()};el.querySelector('#nS').onclick=async()=>{ta.value=tsv;if(await copy(tsv,ta)&&list.length===items.length)markBackup()}})};
+
+// 백업
+$('#bBackup').onclick=()=>{const js=JSON.stringify({app:'link-drawer',v:1,at:Date.now(),items},null,1);
+ open(`<h3>${t('backup')}</h3><p>${t('bkHint1')}</p><p>${t('bkHint2')}</p>
+ <textarea id="bT">${esc(js)}</textarea>
+ <div class="row"><button class="pri" type="button" id="bC">${t('copyBackup')}</button><button type="button" id="bI">${t('importPasted')}</button></div>
+ <label class="btn" style="width:fit-content">${t('importFile')}<input id="bF" type="file" accept=".json,.txt,.html,.htm,.csv" hidden></label>`,
+ el=>{const ta=el.querySelector('#bT');
+  const imp=txt=>{const arr=parseImport(txt);if(!arr){toast(t('badFormat'));return}
+   const have=new Set(items.map(x=>key(x.url)));const add=[];
+   for(const x of arr){const k=key(x.url);if(have.has(k))continue;have.add(k);add.push({...x,id:items.some(y=>y.id===x.id)?newId():x.id})}
+   writeMany(add);dlg.close();toast(t('imported',add.length,arr.length-add.length))};
+  el.querySelector('#bC').onclick=async()=>{if(await copy(js,ta))markBackup()};
+  el.querySelector('#bI').onclick=()=>{if(ta.value===js){ta.value='';ta.focus();toast(t('pasteFirst'));return}imp(ta.value)};
+  el.querySelector('#bF').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(imp)};
+ })};
+
+// 가져오기: 우리 백업(JSON), 브라우저 북마크(HTML), Pocket, Raindrop(CSV)
+function csvRows(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+ if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+ else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+ if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
+const SKIP=/^(bookmarks bar|bookmarks|favorites bar|favorites|other bookmarks|mobile bookmarks|북마크바|북마크 바|즐겨찾기 표시줄|기타 북마크|모바일 북마크|즐겨찾기)$/i;
+function parseImport(txt){txt=String(txt||'').replace(/^\ufeff/,'').trim();if(!txt)return null;const ok=u=>/^https?:\/\//.test(u);
+ if(/^[\[{]/.test(txt)){try{const d=JSON.parse(txt);return (Array.isArray(d)?d:d.items||[]).map(safe).filter(x=>ok(x.url))}catch{return null}}
+ if(/<a\s/i.test(txt)){const doc=new DOMParser().parseFromString(txt,'text/html');
+  return [...doc.querySelectorAll('a[href]')].map(a=>{const u=norm(a.getAttribute('href'));let folder='';
+   const dl=a.closest('dl'),h=dl&&dl.parentElement&&dl.parentElement.querySelector(':scope > h3');if(h&&!SKIP.test(h.textContent.trim()))folder=h.textContent.trim();
+   const tg=tagsOf(a.getAttribute('tags')||'');if(folder)tg.unshift(folder);
+   return safe({url:u,title:a.textContent.trim()||guessTitle(u),tags:[...new Set(tg)],added:(Number(a.getAttribute('add_date'))||0)*1000||Date.now()})}).filter(x=>ok(x.url))}
+ const rows=csvRows(txt);if(rows.length<2)return null;const h=rows[0].map(x=>x.trim().toLowerCase());const ix=n=>h.indexOf(n);
+ const iu=ix('url'),it=ix('title'),ig=ix('tags'),ita=ix('time_added'),icr=ix('created'),ifo=ix('folder');if(iu<0)return null;
+ return rows.slice(1).map(r=>{const u=norm(r[iu]||'');const tg=tagsOf((r[ig]||'').replace(/\|/g,','));const fo=ifo>=0?(r[ifo]||'').split('/').pop().trim():'';
+  if(fo&&!/^unsorted$/i.test(fo))tg.unshift(fo);
+  const at=ita>=0?Number(r[ita])*1000:icr>=0?Date.parse(r[icr]):0;
+  return safe({url:u,title:(r[it]||'').trim()||guessTitle(u),tags:[...new Set(tg)],added:at||Date.now()})}).filter(x=>ok(x.url))}
+
+// 키워드 정리: 이름 바꾸기, 같은 이름으로 바꾸면 합치기, 비우면 빼기
+function manageTags(){const tags=allTags();if(!tags.length){toast(t('noTags'));return}
+ open(`<h3>${t('manageKw')}</h3><p>${t('kwHint')}</p>
+ <div style="display:grid;gap:8px;max-height:50vh;overflow:auto">${tags.map(([g,n])=>`<label class="tl"><input data-old="${esc(g)}" value="${esc(g)}" aria-label="${esc(g)}"><small>${t('kwCount',n)}</small></label>`).join('')}</div>
+ <div class="row"><button class="pri" type="button" id="tgGo">${t('applyBtn')}</button></div>`,el=>{
+  el.querySelector('#tgGo').onclick=()=>{const map=new Map();el.querySelectorAll('input[data-old]').forEach(i=>{const v=i.value.trim();if(v!==i.dataset.old)map.set(i.dataset.old,v)});
+   if(!map.size){dlg.close();return}
+   const ch=[];items.forEach(it=>{if(!it.tags.some(t=>map.has(t)))return;const nt=[...new Set(it.tags.map(t=>map.has(t)?map.get(t):t).filter(Boolean))];ch.push({...it,tags:nt})});
+   [...map.keys()].forEach(t=>pick.delete(t));writeMany(ch);dlg.close();toast(t('kwDone',map.size,ch.length))}})}
+$('#wBkGo').onclick=()=>$('#bBackup').click();
+
+// 알림
+let tt;function toast(t,withUndo){$('#toastT').textContent=t;$('#toastB').hidden=!withUndo;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{$('#toast').classList.remove('on');undo=null},4500)}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}}
+$('#toastB').onclick=()=>{if(undo)undo();undo=null;$('#toast').classList.remove('on')};
+}
+</script>
+</body>
+</html>
