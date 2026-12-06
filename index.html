@@ -76,6 +76,7 @@ ol.steps{margin:0;padding-left:20px;font-size:15px}
 .warn{display:none;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin:0 0 12px;padding:12px;border-radius:12px;font-size:15px;border:1px solid var(--line);background:var(--card)}
 .warn.on{display:flex}.warn.bad{border-color:light-dark(#d4483b,#ff8a7d);color:light-dark(#a3271b,#ffb3aa)}
 .warn button{min-height:40px}
+.myai{min-height:40px;padding:0 12px;font-size:14px;border-radius:10px;white-space:nowrap}.myai.unset{border-color:var(--acc);color:var(--acc)}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{min-height:40px;padding:0 12px;font-size:14px}
 .meta .d{margin-left:12px}
 .act{margin-top:8px;padding:12px;border-radius:10px;background:var(--card)}
@@ -91,7 +92,7 @@ ol.steps{margin:0;padding-left:20px;font-size:15px}
 </head>
 <body>
 <div class="wrap">
-  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h1 data-t="app">링크 서랍</h1><button type="button" class="ed" id="lang">English</button></div>
+  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h1 data-t="app">링크 서랍</h1><div class="row" style="gap:4px;flex-wrap:nowrap"><button type="button" id="myAI" class="myai"></button><button type="button" class="ed" id="lang">English</button></div></div>
   <p class="sub"><b id="cnt">0</b><span class="mode" id="mode" style="margin-left:12px">불러오는 중</span></p>
   <div class="warn bad" id="wSync" role="alert"><span id="wN"></span><button type="button" id="wRetry" data-t="retry">다시 저장</button></div>
   <div class="warn" id="wBk"><span id="wBkT"></span><button type="button" id="wBkGo" data-t="backupNow">지금 백업</button></div>
@@ -154,7 +155,7 @@ ko:{app:'링크 서랍',count:n=>`링크 ${n}개`,loading:'불러오는 중',
  copyBackup:'백업 복사',importPasted:'붙여넣은 글 불러오기',importFile:'파일에서 불러오기',badFormat:'읽을 수 있는 형식이 아니에요',
  imported:(n,s)=>`${n}개 가져왔어요${s?`. ${s}개는 이미 있어요`:''}`,pasteFirst:'백업 글을 붙여넣은 뒤 다시 누르세요',
  noTags:'아직 키워드가 없어요',kwHint:'이름을 고치면 모든 링크에 반영돼요. 다른 키워드와 같은 이름으로 바꾸면 하나로 합쳐지고, 칸을 비우면 그 키워드만 빠져요',kwCount:n=>`${n}개`,applyBtn:'적용',
- kwDone:(m,c)=>`키워드 ${m}개를 정리했어요. 링크 ${c}개가 바뀌었어요`,linkSuffix:' 링크',other:'English'},
+ kwDone:(m,c)=>`키워드 ${m}개를 정리했어요. 링크 ${c}개가 바뀌었어요`,linkSuffix:' 링크',other:'English',myAI:n=>`내 AI: ${n}`,myAIUnset:'내 AI 고르기',myAITitle:'내 AI',myAIHint:'요약과 일 맡기기에 쓸 AI를 고르세요. 앱은 AI에 직접 접속하지 않아요. 요청문을 복사해 고른 AI를 열어 주고, 내 계정으로 처리돼요. 비용이 따로 들지 않아요',myAISet:n=>`이제 ${n}로 열어요`},
 en:{app:'Link Drawer',count:n=>`${n} ${n===1?'link':'links'}`,loading:'Loading',
  mode:(sync,tm)=>(sync?'Saved to your Claude account':'Saved on this device only')+(tm?` at ${tm}`:''),modeFail:"Couldn't reach your Claude account. Saving on this device only",
  syncWarn:n=>`${n} ${n===1?'change':'changes'} not saved yet. They're still on this device`,retry:'Retry',retryFail:'Still not saved. Try again in a moment',retryOk:'All saved',quota:'Storage is full. Delete links you no longer need',
@@ -179,7 +180,7 @@ en:{app:'Link Drawer',count:n=>`${n} ${n===1?'link':'links'}`,loading:'Loading',
  copyBackup:'Copy backup',importPasted:'Import pasted text',importFile:'Import a file',badFormat:'Unsupported format',
  imported:(n,s)=>`Imported ${n}${s?`. ${s} already saved`:''}`,pasteFirst:'Paste a backup first, then tap again',
  noTags:'No keywords yet',kwHint:'Renaming updates every link. Rename to an existing keyword to merge them. Clear the box to remove that keyword',kwCount:n=>String(n),applyBtn:'Apply',
- kwDone:(m,c)=>`Updated ${m} ${m===1?'keyword':'keywords'} on ${c} ${c===1?'link':'links'}`,linkSuffix:' link',other:'한국어'}};
+ kwDone:(m,c)=>`Updated ${m} ${m===1?'keyword':'keywords'} on ${c} ${c===1?'link':'links'}`,linkSuffix:' link',other:'한국어',myAI:n=>`My AI: ${n}`,myAIUnset:'Choose my AI',myAITitle:'My AI',myAIHint:'Pick the AI you use for Glance and Delegate. The app never connects to it directly. It copies the request and opens your AI, which runs on your own account at no extra cost',myAISet:n=>`Now opening ${n}`}};
 let LANG=(()=>{try{const s=localStorage.getItem('linkdrawer.lang');if(s==='ko'||s==='en')return s}catch{}return /^ko/i.test(navigator.language||'')?'ko':'en'})();
 const t=(k,...a)=>{const v=I18N[LANG][k];return typeof v==='function'?v(...a):v};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -187,7 +188,7 @@ function applyLang(){document.documentElement.lang=LANG;document.title=t('app');
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
  document.querySelectorAll('[data-tp]').forEach(e=>{e.placeholder=t(e.dataset.tp);e.setAttribute('aria-label',t(e.dataset.tp))});
  document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ta)));
- $('#lang').textContent=t('other')}
+ $('#lang').textContent=t('other');try{myAIBtn()}catch{}}
 $('#lang').onclick=()=>{LANG=LANG==='ko'?'en':'ko';try{localStorage.setItem('linkdrawer.lang',LANG)}catch{};applyLang();render();status()};
 
 const LS='linkdrawer.v1', LSY='linkdrawer.synced';
@@ -337,9 +338,13 @@ $('#out').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(
 
 // AI로 정리: 요청문을 복사해 각자 쓰는 AI에 붙여넣고, 받은 답을 다시 붙여넣는다 (앱은 API를 부르지 않음)
 const AIS=[['Claude','https://claude.ai/new'],['ChatGPT','https://chatgpt.com/'],['Gemini','https://gemini.google.com/app'],['Perplexity','https://www.perplexity.ai/']];
+const hasAI=()=>{try{return !!localStorage.getItem('linkdrawer.ai')}catch{return false}};
+function myAIBtn(){const b=$('#myAI');if(!b)return;b.textContent=hasAI()?t('myAI',getAI()[0]):t('myAIUnset');b.classList.toggle('unset',!hasAI())}
 const getAI=()=>{try{const n=localStorage.getItem('linkdrawer.ai');return AIS.find(a=>a[0]===n)||AIS[0]}catch{return AIS[0]}};
 function aiPicker(el){const sync=()=>{const a=getAI();el.querySelectorAll('[data-ai]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ai===a[0]));el.querySelectorAll('.openAI').forEach(x=>{x.href=a[1];x.textContent=t('openAI',a[0])})};
- el.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('linkdrawer.ai',b.dataset.ai)}catch{};sync()});sync()}
+ el.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('linkdrawer.ai',b.dataset.ai)}catch{};sync();myAIBtn()});sync()}
+$('#myAI').onclick=()=>open(`<h3>${t('myAITitle')}</h3><p>${t('myAIHint')}</p>${pickerHtml()}<div class="row"><a class="btn openAI" href="#" target="_blank" rel="noopener"></a></div>`,el=>{aiPicker(el);el.querySelectorAll('[data-ai]').forEach(b=>b.addEventListener('click',()=>toast(t('myAISet',b.dataset.ai))))});
+myAIBtn();
 const pickerHtml=()=>`<div class="seg" role="group" aria-label="${t('pickAI')}">${AIS.map(a=>`<button type="button" data-ai="${a[0]}">${a[0]}</button>`).join('')}</div>`;
 function prompt(list){const used=allTags().slice(0,40).map(x=>x[0]);
  if(LANG==='en')return `Open and read each link below, and answer with exactly one line per link.
